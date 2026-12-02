@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { TaskEditor } from "@/components/dashboard/task-editor";
 import { TaskDeleteButton } from "@/components/dashboard/task-delete-button";
+import { TaskBreakdown } from "@/components/dashboard/task-breakdown";
 import { useTaskSearch } from "@/components/dashboard/task-search-context";
 import type { AvatarTone, Task, TaskPriority, TaskStatus } from "@/types/task";
 
@@ -249,6 +250,7 @@ export function TaskList({
                 </div>
               </div>
               <TaskEditor task={task} today={today} />
+              <TaskBreakdown task={task} />
             </div>
           </li>
         ))}

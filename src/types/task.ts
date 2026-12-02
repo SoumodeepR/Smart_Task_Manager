@@ -4,6 +4,8 @@ export type TaskPriority = "low" | "medium" | "high";
 
 export type AvatarTone = "violet" | "amber" | "sky" | "emerald";
 
+export const MAX_TASK_SUBTASKS = 5;
+
 export interface TaskSubtask {
   id: string;
   title: string;

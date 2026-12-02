@@ -191,3 +191,36 @@ export async function toggleTaskAction(formData: FormData) {
 
   revalidatePath("/");
 }
+
+export async function toggleTaskSubtaskAction(
+  subtaskId: string,
+  isCompleted: boolean,
+) {
+  const { supabase } = await getAuthenticatedUserId();
+  const id = subtaskId.trim();
+
+  if (!id || typeof isCompleted !== "boolean") {
+    throw new Error("A subtask ID and completion state are required.");
+  }
+
+  const { data, error } = await supabase
+    .from("task_subtasks")
+    .update({ is_completed: isCompleted })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("Unable to update the subtask.", { cause: error });
+  }
+
+  if (!data) {
+    throw new Error(
+      "The subtask was not updated. It may not exist or your account may not have permission to change it.",
+    );
+  }
+
+  revalidatePath("/");
+  revalidatePath("/tasks");
+  revalidatePath("/upcoming");
+}

@@ -72,3 +72,76 @@ alter table public.tasks
 alter table public.tasks
   add constraint tasks_category_not_blank
   check (char_length(trim(category)) > 0);
+
+create table if not exists public.task_subtasks (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  title text not null check (char_length(trim(title)) between 1 and 200),
+  is_completed boolean not null default false,
+  position integer not null default 0 check (position >= 0),
+  created_at timestamptz not null default timezone('utc', now())
+);
+
+create index if not exists task_subtasks_task_id_position_idx
+  on public.task_subtasks(task_id, position);
+
+alter table public.task_subtasks enable row level security;
+alter table public.task_subtasks force row level security;
+
+drop policy if exists "Users can read subtasks for their tasks" on public.task_subtasks;
+create policy "Users can read subtasks for their tasks"
+  on public.task_subtasks for select
+  using (
+    exists (
+      select 1
+      from public.tasks
+      where tasks.id = task_subtasks.task_id
+        and tasks.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "Users can add subtasks to their tasks" on public.task_subtasks;
+create policy "Users can add subtasks to their tasks"
+  on public.task_subtasks for insert
+  with check (
+    exists (
+      select 1
+      from public.tasks
+      where tasks.id = task_subtasks.task_id
+        and tasks.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "Users can update subtasks for their tasks" on public.task_subtasks;
+create policy "Users can update subtasks for their tasks"
+  on public.task_subtasks for update
+  using (
+    exists (
+      select 1
+      from public.tasks
+      where tasks.id = task_subtasks.task_id
+        and tasks.user_id = (select auth.uid())
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.tasks
+      where tasks.id = task_subtasks.task_id
+        and tasks.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "Users can delete subtasks for their tasks" on public.task_subtasks;
+create policy "Users can delete subtasks for their tasks"
+  on public.task_subtasks for delete
+  using (
+    exists (
+      select 1
+      from public.tasks
+      where tasks.id = task_subtasks.task_id
+        and tasks.user_id = (select auth.uid())
+    )
+  );
+
+grant select, insert, update, delete on table public.task_subtasks to authenticated;

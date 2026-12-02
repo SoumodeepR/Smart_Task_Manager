@@ -6,7 +6,7 @@ A responsive task-management app built with Next.js, TypeScript, and Tailwind CS
 
 1. Install [Node.js](https://nodejs.org/) 20.9 or later.
 2. Install dependencies with `npm install`.
-3. Copy `.env.example` to `.env.local` and add your Supabase project URL and publishable key.
+3. Copy `.env.example` to `.env.local` and add your Supabase URL, publishable key, and Gemini API key.
 4. Set `NEXT_PUBLIC_SITE_URL` to `http://localhost:3000` for local development.
 5. Start the development server with `npm run dev`.
 6. Open [http://localhost:3000](http://localhost:3000).
@@ -21,12 +21,16 @@ A responsive task-management app built with Next.js, TypeScript, and Tailwind CS
 
 ## Day 3 database setup
 
-1. Apply `supabase/migrations/20261202000000_create_tasks.sql` in the Supabase SQL editor. If the tasks table already exists, run the script again to apply the category constraint.
+1. Apply `supabase/migrations/20261202000000_create_tasks.sql` in the Supabase SQL editor. If the tasks table already exists, run the script again to apply the category and task-subtask schema updates.
 2. The migration assigns `General` to existing uncategorized tasks and requires a non-empty category for new tasks.
-3. Run `supabase/verify_rls.sql` in the SQL editor to confirm RLS is enabled and all four owner policies exist.
+3. Run `supabase/verify_rls.sql` in the SQL editor to confirm RLS is enabled on both task tables and their owner policies exist.
 4. With two test accounts, create tasks as each account and verify that neither account can read, update, or delete the other's tasks.
 
 The `tasks` table stores one row per authenticated user. Select, insert, update, and delete policies require `auth.uid()` to match `tasks.user_id`.
+
+## Gemini task breakdown
+
+Set `GEMINI_API_KEY` in `.env.local` and restart the app. The key is used only by the server-side `/api/tasks/[taskId]/breakdown` route, which uses Gemini 3.5 Flash-Lite. Use **Break down with AI** on a task to generate up to 3–5 suggested subtasks, select the ones to keep, and save them. Regenerating replaces the unsaved list and excludes suggestions already shown. A task can have at most five saved subtasks total, including across regenerations. Saved steps can be marked complete with their checkboxes. The task title and description are sent to Gemini to generate suggestions.
 
 The app only uses the Supabase publishable key. Never put a secret or service-role key in a `NEXT_PUBLIC_` variable.
 
@@ -40,7 +44,7 @@ Supabase's default email sender only delivers to addresses on the project's orga
 - Added the Supabase tasks schema, owner-based Row Level Security policies, and authenticated task CRUD.
 - Added separate Overview, My tasks, and Upcoming views; task creation is available on Overview.
 - Added live weekly task activity, navbar search by title or description with direct My tasks navigation, and task filters for status, priority, and category.
-- Interactive subtasks and task storage enhancements are planned for later milestones.
+- Added server-side Gemini task breakdown with selectable suggestions, saved subtasks, and completion toggles.
 
 ## Project structure
 
