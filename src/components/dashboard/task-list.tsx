@@ -1,10 +1,15 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import { TaskEditor } from "@/components/dashboard/task-editor";
 import { TaskDeleteButton } from "@/components/dashboard/task-delete-button";
+import { useTaskSearch } from "@/components/dashboard/task-search-context";
 import type { AvatarTone, Task, TaskPriority, TaskStatus } from "@/types/task";
 
 interface TaskListProps {
   tasks: readonly Task[];
   today: string;
+  focusTaskId?: string;
   title?: string;
   description?: string;
 }
@@ -67,9 +72,55 @@ function getAvatarTone(priority: TaskPriority): AvatarTone {
 export function TaskList({
   tasks,
   today,
+  focusTaskId,
   title = "Your tasks",
   description = "Select Edit task beside an item to change its details.",
 }: TaskListProps) {
+  const { search, setSearch } = useTaskSearch();
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(tasks.map((task) => task.category?.trim() || "General")),
+      ).sort((a, b) => a.localeCompare(b)),
+    [tasks],
+  );
+  const filteredTasks = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    const matches = tasks.filter((task) => {
+      const category = task.category?.trim() || "General";
+      const matchesSearch =
+        !query ||
+        `${task.title} ${task.description ?? ""}`
+          .toLowerCase()
+          .includes(query);
+
+      return (
+        matchesSearch &&
+        (statusFilter === "all" || task.status === statusFilter) &&
+        (priorityFilter === "all" || task.priority === priorityFilter) &&
+        (categoryFilter === "all" || category === categoryFilter)
+      );
+    });
+
+    if (focusTaskId) {
+      matches.sort(
+        (a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId),
+      );
+    }
+
+    return matches;
+  }, [tasks, search, statusFilter, priorityFilter, categoryFilter, focusTaskId]);
+  const hasFilters =
+    search.length > 0 ||
+    statusFilter !== "all" ||
+    priorityFilter !== "all" ||
+    categoryFilter !== "all";
+
   return (
     <section
       id="tasks"
@@ -86,14 +137,77 @@ export function TaskList({
           </p>
         </div>
         <span className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
-          Recent
+          Showing {filteredTasks.length} of {tasks.length}
         </span>
       </div>
+      <div className="grid gap-3 border-b border-slate-100 px-5 py-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
+        <label className="text-xs font-medium text-slate-600">
+          Status
+          <select
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value as TaskStatus | "all")
+            }
+            className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900"
+          >
+            <option value="all">All statuses</option>
+            {Object.entries(statusLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-slate-600">
+          Priority
+          <select
+            value={priorityFilter}
+            onChange={(event) =>
+              setPriorityFilter(event.target.value as TaskPriority | "all")
+            }
+            className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900"
+          >
+            <option value="all">All priorities</option>
+            {Object.entries(priorityLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-slate-600">
+          Category
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900"
+          >
+            <option value="all">All categories</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={!hasFilters}
+          onClick={() => {
+            setSearch("");
+            setStatusFilter("all");
+            setPriorityFilter("all");
+            setCategoryFilter("all");
+          }}
+          className="justify-self-start text-xs font-semibold text-violet-700 hover:text-violet-900 disabled:cursor-not-allowed disabled:text-slate-400 sm:col-span-2 xl:col-span-3"
+        >
+          Clear filters
+        </button>
+      </div>
       <ul className="divide-y divide-slate-100">
-        {tasks.map((task) => (
+        {filteredTasks.map((task) => (
           <li
             key={task.id}
-            className="px-5 py-4 transition hover:bg-slate-50/70 sm:px-6"
+            id={`task-${task.id}`}
+            className={`px-5 py-4 transition hover:bg-slate-50/70 sm:px-6 ${
+              task.id === focusTaskId
+                ? "rounded-xl bg-violet-50/70 ring-2 ring-inset ring-violet-300"
+                : ""
+            }`}
           >
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -128,8 +242,8 @@ export function TaskList({
                   >
                     {statusLabels[task.status]}
                   </span>
-                  <span className="w-16 text-right text-xs text-slate-400">
-                    {getDueLabel(task.dueDate)}
+                  <span className="whitespace-nowrap text-xs text-slate-400">
+                    Due: {getDueLabel(task.dueDate)}
                   </span>
                   <TaskDeleteButton taskId={task.id} title={task.title} />
                 </div>
@@ -139,9 +253,11 @@ export function TaskList({
           </li>
         ))}
       </ul>
-      {tasks.length === 0 && (
+      {filteredTasks.length === 0 && (
         <p className="px-6 py-10 text-center text-sm text-slate-500">
-          No tasks to show yet.
+          {tasks.length === 0
+            ? "No tasks to show yet."
+            : "No tasks match your search and filters."}
         </p>
       )}
     </section>

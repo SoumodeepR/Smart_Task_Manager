@@ -39,6 +39,7 @@ Supabase's default email sender only delivers to addresses on the project's orga
 - Added Supabase email/password registration, sign-in, sign-out, and protected dashboard routing.
 - Added the Supabase tasks schema, owner-based Row Level Security policies, and authenticated task CRUD.
 - Added separate Overview, My tasks, and Upcoming views; task creation is available on Overview.
+- Added live weekly task activity, navbar search by title or description with direct My tasks navigation, and task filters for status, priority, and category.
 - Interactive subtasks and task storage enhancements are planned for later milestones.
 
 ## Project structure
