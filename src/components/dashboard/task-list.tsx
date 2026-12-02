@@ -1,12 +1,12 @@
-import type {
-  AvatarTone,
-  DashboardTaskPreview,
-  TaskPriority,
-  TaskStatus,
-} from "@/types/task";
+import { TaskEditor } from "@/components/dashboard/task-editor";
+import { TaskDeleteButton } from "@/components/dashboard/task-delete-button";
+import type { AvatarTone, Task, TaskPriority, TaskStatus } from "@/types/task";
 
 interface TaskListProps {
-  tasks: readonly DashboardTaskPreview[];
+  tasks: readonly Task[];
+  today: string;
+  title?: string;
+  description?: string;
 }
 
 const statusLabels: Record<TaskStatus, string> = {
@@ -40,7 +40,36 @@ const avatarStyles: Record<AvatarTone, string> = {
   emerald: "bg-emerald-100 text-emerald-700",
 };
 
-export function TaskList({ tasks }: TaskListProps) {
+function getInitials(title: string) {
+  return title
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join("");
+}
+
+function getDueLabel(dueDate: string | null) {
+  if (!dueDate) return "No date";
+
+  const date = new Date(`${dueDate}T00:00:00`);
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
+
+function getAvatarTone(priority: TaskPriority): AvatarTone {
+  if (priority === "high") return "violet";
+  if (priority === "medium") return "amber";
+  return "sky";
+}
+
+export function TaskList({
+  tasks,
+  today,
+  title = "Your tasks",
+  description = "Select Edit task beside an item to change its details.",
+}: TaskListProps) {
   return (
     <section
       id="tasks"
@@ -50,10 +79,10 @@ export function TaskList({ tasks }: TaskListProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
         <div>
           <h2 id="task-list-heading" className="text-base font-semibold text-slate-900">
-            Your tasks
+            {title}
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            A snapshot of what&apos;s on your plate
+            {description}
           </p>
         </div>
         <span className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
@@ -64,36 +93,48 @@ export function TaskList({ tasks }: TaskListProps) {
         {tasks.map((task) => (
           <li
             key={task.id}
-            className="flex flex-col gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center sm:px-6"
+            className="px-5 py-4 transition hover:bg-slate-50/70 sm:px-6"
           >
-            <span
-              aria-hidden="true"
-              className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${avatarStyles[task.avatarTone]}`}
-            >
-              {task.initials}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-800">
-                {task.title}
-              </p>
-              <p className="mt-1 truncate text-xs text-slate-400">
-                {task.description || "No description"}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:pl-0">
-              <span
-                className={`rounded-md px-2 py-1 text-[11px] font-medium ${priorityStyles[task.priority]}`}
-              >
-                {priorityLabels[task.priority]}
-              </span>
-              <span
-                className={`rounded-md px-2 py-1 text-[11px] font-medium ring-1 ring-inset ${statusStyles[task.status]}`}
-              >
-                {statusLabels[task.status]}
-              </span>
-              <span className="w-16 text-right text-xs text-slate-400">
-                {task.dueLabel}
-              </span>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <span
+                  aria-hidden="true"
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${avatarStyles[getAvatarTone(task.priority)]}`}
+                >
+                  {getInitials(task.title)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-800">
+                    {task.title}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-slate-400">
+                    {task.description || "No description"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:pl-0">
+                  <span
+                    className="max-w-40 truncate rounded-md bg-violet-50 px-2 py-1 text-[11px] font-medium text-violet-700"
+                    title={`Category: ${task.category || "General"}`}
+                  >
+                    Category: {task.category || "General"}
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium ${priorityStyles[task.priority]}`}
+                  >
+                    {priorityLabels[task.priority]}
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium ring-1 ring-inset ${statusStyles[task.status]}`}
+                  >
+                    {statusLabels[task.status]}
+                  </span>
+                  <span className="w-16 text-right text-xs text-slate-400">
+                    {getDueLabel(task.dueDate)}
+                  </span>
+                  <TaskDeleteButton taskId={task.id} title={task.title} />
+                </div>
+              </div>
+              <TaskEditor task={task} today={today} />
             </div>
           </li>
         ))}
@@ -103,11 +144,6 @@ export function TaskList({ tasks }: TaskListProps) {
           No tasks to show yet.
         </p>
       )}
-      <div className="border-t border-slate-100 px-5 py-3.5 text-center sm:px-6">
-        <p className="text-xs text-slate-400">
-          Task actions will be available in a later milestone.
-        </p>
-      </div>
     </section>
   );
 }

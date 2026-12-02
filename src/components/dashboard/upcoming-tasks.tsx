@@ -1,11 +1,13 @@
-import { DEMO_UPCOMING_TASKS } from "@/lib/demo/dashboard-data";
+import type { Task } from "@/types/task";
+import { getUpcomingTasks } from "@/lib/tasks/filters";
 
-const dateStyles = {
-  violet: "bg-violet-50 text-violet-700",
-  amber: "bg-amber-50 text-amber-700",
-} as const;
+interface UpcomingTasksProps {
+  tasks: readonly Task[];
+}
 
-export function UpcomingTasks() {
+export function UpcomingTasks({ tasks }: UpcomingTasksProps) {
+  const upcoming = getUpcomingTasks(tasks).slice(0, 4);
+
   return (
     <section
       id="upcoming"
@@ -15,24 +17,31 @@ export function UpcomingTasks() {
       <h2 id="upcoming-heading" className="text-base font-semibold text-slate-900">
         Coming up
       </h2>
-      <p className="mt-1 text-xs text-slate-400">Sample due dates</p>
+      <p className="mt-1 text-xs text-slate-400">Your next deadlines</p>
       <ul className="mt-5 space-y-4">
-        {DEMO_UPCOMING_TASKS.map((task) => (
+        {upcoming.map((task) => (
           <li key={task.id} className="flex items-center gap-3">
             <span
-              className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${dateStyles[task.tone]}`}
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-xs font-semibold text-violet-700"
             >
-              {task.date}
+              {new Intl.DateTimeFormat("en", { month: "short", day: "2-digit" }).format(
+                new Date(`${task.dueDate}T00:00:00`),
+              )}
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-slate-700">
                 {task.title}
               </p>
-              <p className="mt-1 text-xs text-slate-400">{task.note}</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {task.priority[0].toUpperCase() + task.priority.slice(1)} priority
+              </p>
             </div>
           </li>
         ))}
       </ul>
+      {upcoming.length === 0 && (
+        <p className="mt-5 text-sm text-slate-500">No upcoming deadlines.</p>
+      )}
     </section>
   );
 }
