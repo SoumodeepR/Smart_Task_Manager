@@ -113,7 +113,7 @@ export function DashboardSidebar() {
         </span>
         <div>
           <p className="text-sm font-medium text-slate-800">Your workspace</p>
-          <p className="text-xs text-slate-400">Preview account</p>
+          <p className="text-xs text-slate-400">Authenticated account</p>
         </div>
       </div>
     </aside>

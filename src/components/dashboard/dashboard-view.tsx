@@ -4,6 +4,7 @@ import { SummaryCards } from "@/components/dashboard/summary-cards";
 import { TaskList } from "@/components/dashboard/task-list";
 import { UpcomingTasks } from "@/components/dashboard/upcoming-tasks";
 import { WeeklyProgress } from "@/components/dashboard/weekly-progress";
+import { signOutAction } from "@/app/actions/auth";
 import {
   DEMO_TASK_COUNTS,
   DEMO_TASKS,
@@ -30,6 +31,14 @@ export function DashboardView() {
               <span className="hidden rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 sm:inline-flex">
                 Preview · sample data
               </span>
+              <form action={signOutAction}>
+                <button
+                  type="submit"
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                >
+                  Sign out
+                </button>
+              </form>
               <span className="flex size-9 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700 lg:hidden">
                 SR
               </span>
